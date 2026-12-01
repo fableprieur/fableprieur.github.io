@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz HAV326B : lois et estimateurs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Plan : fiche de TD calme, une colonne ; chaque thème du cours a sa couleur de pastille */
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #18222d;
+  --muted: #5b6876;
+  --line: #d9e0e7;
+  --accent: #1f5f8b;
+  --accent-soft: #e3eef6;
+  --good: #1e7a4c;
+  --good-soft: #e2f3ea;
+  --bad: #b2362b;
+  --bad-soft: #fbe7e4;
+  --t-param: #2f7a5f;
+  --t-est: #6a4bb3;
+  --t-norm: #1f5f8b;
+  --t-stud: #a45a12;
+  --font-display: "Source Serif 4", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --surface: #1a2129; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3641;
+    --accent: #6fb0e0; --accent-soft: #1c3142; --good: #5cc98f; --good-soft: #17322a;
+    --bad: #f08a7e; --bad-soft: #3a1f1d; --t-param: #6cc9a3; --t-est: #b39cf0; --t-norm: #6fb0e0; --t-stud: #e7a560;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3641;
+  --accent: #6fb0e0; --accent-soft: #1c3142; --good: #5cc98f; --good-soft: #17322a;
+  --bad: #f08a7e; --bad-soft: #3a1f1d; --t-param: #6cc9a3; --t-est: #b39cf0; --t-norm: #6fb0e0; --t-stud: #e7a560;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; display: flex; flex-direction: column; gap: 18px; }
+header h1 { font: 700 1.75rem/1.2 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn { font: 500 .88rem var(--font-body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.chip-btn:focus-visible, .opt:focus-visible, .btn:focus-visible, .dot:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.status { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.status strong { color: var(--ink); }
+.dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.dot { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 500 .75rem var(--font-mono); cursor: pointer; padding: 0; }
+.dot.current { border-color: var(--accent); color: var(--accent); border-width: 2px; }
+.dot.ok { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.dot.ko { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.qhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.qnum { font: 500 .85rem var(--font-mono); color: var(--muted); }
+.tag { font: 600 .74rem var(--font-body); letter-spacing: .03em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
+.tag.param { color: var(--t-param); } .tag.est { color: var(--t-est); } .tag.norm { color: var(--t-norm); } .tag.stud { color: var(--t-stud); }
+.prompt { font-size: 1.07rem; margin: 0; }
+.data { font: .92rem/1.6 var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; }
+.opt:hover:not([disabled]) { border-color: var(--accent); background: var(--accent-soft); }
+.opt .key { font: 600 .85rem var(--font-mono); color: var(--muted); min-width: 1.2em; padding-top: 2px; }
+.opt[disabled] { cursor: default; }
+.opt.right { border-color: var(--good); background: var(--good-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.hint-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.hint { font-size: .93rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; margin: 0; }
+.feedback { border-radius: 10px; padding: 14px 16px; font-size: .96rem; }
+.feedback.ok { background: var(--good-soft); border: 1px solid var(--good); }
+.feedback.ko { background: var(--bad-soft); border: 1px solid var(--bad); }
+.feedback b { display: block; margin-bottom: 4px; }
+.feedback .verdict { display: block; margin-bottom: 10px; font-size: 1rem; }
+.fb-sec { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.fb-sec h3 { font: 600 .78rem var(--font-body); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
+.fb-sec p { margin: 0; }
+.why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.why li { display: flex; gap: 10px; }
+.why .lk { font: 600 .85rem var(--font-mono); color: var(--bad); min-width: 1.2em; padding-top: 1px; }
+.feedback .src { display: block; margin-top: 8px; font-size: .82rem; color: var(--muted); }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+.btn { font: 600 .95rem var(--font-body); border-radius: 8px; padding: 10px 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn[disabled] { opacity: .45; cursor: default; }
+.link-btn { background: none; border: none; color: var(--accent); font: 500 .9rem var(--font-body); cursor: pointer; padding: 0; text-decoration: underline; }
+.result h2 { font: 700 1.4rem var(--font-display); margin: 0; }
+.score-big { font: 700 2.6rem var(--font-display); font-variant-numeric: tabular-nums; }
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 170px 1fr 54px; gap: 10px; align-items: center; font-size: .92rem; }
+.bar { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+.bar span { display: block; height: 100%; }
+.bar-row .n { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.review { display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.review button { text-align: left; }
+@media (max-width: 480px) { .bar-row { grid-template-columns: 1fr 54px; } .bar-row .bar { grid-column: 1 / -1; order: 3; } .card { padding: 16px; } }
+@media (prefers-reduced-motion: no-preference) { .bar span { transition: width .4s ease; } }
+sub, sup { font-size: .72em; }
+.m { font-family: var(--font-mono); font-size: .94em; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Quiz : échantillon, estimateurs, loi normale et loi de Student</h1>
+    <p>25 questions sur les éléments de cours 1 et 2 de l'UE HAV326B. Tables de la loi normale centrée réduite et de la loi de Student autorisées.</p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filtrer par thème">
+    <button class="chip-btn" data-f="all" aria-pressed="true">Tout (25)</button>
+    <button class="chip-btn" data-f="param" aria-pressed="false">Échantillon et population (4)</button>
+    <button class="chip-btn" data-f="est" aria-pressed="false">Estimateurs (6)</button>
+    <button class="chip-btn" data-f="norm" aria-pressed="false">Loi normale (9)</button>
+    <button class="chip-btn" data-f="stud" aria-pressed="false">Loi de Student (6)</button>
+  </div>
+
+  <div class="status"><span>Question <strong id="pos">1</strong> / <span id="tot">20</span></span><span>Score : <strong id="score">0</strong> / <span id="answered">0</span> répondues</span></div>
+  <div class="dots" id="dots" aria-label="Accès direct aux questions"></div>
+
+  <main id="stage"></main>
+</div>
+
+<script>
+const T = { param: "Échantillon et population", est: "Estimateurs", norm: "Loi normale", stud: "Loi de Student" };
+const Q = [
+// ---------- ÉCHANTILLON ET POPULATION ----------
+{ t:"param", p:"Étude des corégones du lac de Remoray : un premier échantillon donne une taille moyenne de 323,66 mm, un deuxième 351,94 mm. Laquelle de ces quantités est un <b>paramètre de la population</b> ?",
+  o:["323,66 mm, la moyenne du premier échantillon",
+     "La taille moyenne µ de tous les corégones du lac",
+     "351,94 mm, la moyenne du deuxième échantillon",
+     "Le nombre de filets posés (15)"],
+  a:1, h:"Un paramètre de la population décrit l'ensemble des individus, et il est en général inconnu.",
+  s:"Éléments de cours 2, Estimateurs des paramètres de la population" },
+{ t:"param", p:"Qu'est-ce qu'un échantillonnage aléatoire simple ?",
+  o:["On prélève les individus les plus faciles à capturer",
+     "On prélève au hasard et de façon indépendante n individus, chaque individu de la population ayant la même probabilité d'être sélectionné",
+     "On divise la population en strates et on prélève dans chacune",
+     "On étudie tous les individus de la population"],
+  a:1, h:"Le mot-clé est « même probabilité ».",
+  s:"Éléments de cours 1, Notion de population et d'échantillon" },
+{ t:"param", p:"Masses (g) de 6 graines : <span class='m'>2 · 4 · 6 · 8 · 10 · 30</span>. Que valent la médiane et la moyenne, et lequel de ces deux paramètres de position est le moins influencé par la valeur 30 ?",
+  o:["Médiane = 7 ; moyenne = 10 ; la médiane est la moins influencée",
+     "Médiane = 6 ; moyenne = 10 ; la moyenne est la moins influencée",
+     "Médiane = 7 ; moyenne = 10 ; la moyenne est la moins influencée",
+     "Médiane = 8 ; moyenne = 7 ; la médiane est la moins influencée"],
+  a:0, h:"n est pair : la médiane est la moyenne des deux valeurs centrales.",
+  s:"Éléments de cours 1, Paramètres de position" },
+{ t:"param", p:"Espèce A : masse moyenne 50 g, écart type 5 g. Espèce B : masse moyenne 2 g, écart type 0,4 g. Quelle espèce a la masse la plus variable <b>relativement à sa moyenne</b> ?",
+  o:["A, car son écart type est le plus grand",
+     "B : CV = 20 % contre 10 % pour A",
+     "Les deux sont aussi variables",
+     "On ne peut pas comparer des moyennes aussi différentes"],
+  a:1, h:"Coefficient de variation : CV = s / x̄ × 100.",
+  s:"Éléments de cours 1, Coefficient de variation" },
+// ---------- ESTIMATEURS ----------
+{ t:"est", p:"Laquelle de ces formules estime sans biais la variance σ² de la population à partir d'un échantillon de taille n ?",
+  o:["(1/n) Σ(x<sub>i</sub> − x̄)²",
+     "(1/(n − 1)) Σ(x<sub>i</sub> − µ̂)²",
+     "(1/n) Σ x<sub>i</sub>",
+     "√((1/n) Σ(x<sub>i</sub> − x̄)²)"],
+  a:1, h:"Le cours note σ̂² l'estimateur de la variance de la population, et parle de degrés de liberté.",
+  s:"Éléments de cours 1 et 2, Estimateurs des paramètres de la population" },
+{ t:"est", p:"Notes du groupe A : <span class='m'>8 · 9 · 10 · 11 · 12</span> (moyenne 10). Que valent la variance de l'échantillon S² et l'estimation σ̂² de la variance de la population ?",
+  o:["S² = 2 et σ̂² = 2,5","S² = 2,5 et σ̂² = 2","S² = 1,41 et σ̂² = 1,58","S² = 10 et σ̂² = 10"], a:0,
+  h:"Même somme des carrés des écarts, mais pas le même dénominateur.",
+  s:"Éléments de cours 1, Variance d'un échantillon et estimateurs" },
+{ t:"est", p:"Pourquoi ne peut-on pas estimer la variance d'une population avec un seul individu ?",
+  o:["Parce que la moyenne n'existe pas pour n = 1",
+     "Parce que n − 1 = 0 : la formule de σ̂² devient indéterminée, et une seule valeur ne dit rien de la variabilité",
+     "Parce que la variance vaut alors toujours 1",
+     "On peut, la variance vaut 0"],
+  a:1, h:"Regarde le dénominateur de σ̂² quand n = 1.",
+  s:"Éléments de cours 1, Propriétés de la variance" },
+{ t:"est", p:"Trois échantillons de corégones, pêchés avec le même protocole, donnent 323,66 mm, 351,94 mm et 331,26 mm de taille moyenne. Comment l'expliquer ?",
+  o:["Le protocole a été mal appliqué pour au moins deux échantillons",
+     "La population a changé entre les pêches",
+     "C'est la fluctuation d'échantillonnage : µ̂ est une variable aléatoire qui varie d'un échantillon à l'autre",
+     "Seul le premier échantillon est valable"],
+  a:2, h:"Que se passe-t-il si l'on tire plusieurs fois au hasard dans la même population ?",
+  s:"Éléments de cours 2, Distribution d'échantillonnage de la moyenne" },
+{ t:"est", p:"La taille des corégones a un écart type estimé σ̂ = 40 mm. Pour un échantillon de <span class='m'>n = 25</span> poissons, que vaut l'erreur type de la moyenne ?",
+  o:["40 mm","1,6 mm","8 mm","200 mm"], a:2, h:"Erreur type = σ̂ / √n.",
+  s:"Éléments de cours 2, Loi de la moyenne d'un échantillon de taille n" },
+{ t:"est", p:"Pression artérielle (écart type 10 mm Hg) : avec n = 120, l'IC à 95 % de la moyenne a une étendue de 3,6. Quelle étendue attend-on avec n = 480 ?",
+  o:["0,9","1,8","3,6","7,2"], a:1, h:"L'étendue est inversement proportionnelle à √n.",
+  s:"Éléments de cours 2, Notion d'étendue d'un IC" },
+// ---------- LOI NORMALE ----------
+{ t:"norm", p:"Laquelle de ces propriétés est vraie pour une loi normale N(µ, σ²) ?",
+  o:["Elle est définie seulement pour des valeurs positives",
+     "Elle est symétrique et unimodale, et son mode, sa médiane et sa moyenne sont égaux",
+     "Elle est entièrement décrite par sa médiane",
+     "Elle a toujours une moyenne de 0 et un écart type de 1"],
+  a:1, h:"Pense à la forme de la courbe « en cloche ».",
+  s:"Éléments de cours 1, La loi normale de Laplace-Gauss" },
+{ t:"norm", p:"Pourquoi de nombreuses variables biologiques (taille, pression artérielle…) suivent-elles approximativement une loi normale ?",
+  o:["Parce que les biologistes arrondissent leurs mesures",
+     "Parce qu'elles dépendent d'un grand nombre de causes indépendantes dont les effets s'additionnent et dont aucune n'est prépondérante",
+     "Parce qu'elles sont toujours mesurées sur de grands échantillons",
+     "Parce qu'elles sont discrètes"],
+  a:1, h:"Le cours décrit le type de variable que modélise la loi normale.",
+  s:"Éléments de cours 1, La loi normale" },
+{ t:"norm", p:"La longueur X des brochets suit une loi normale. Que vaut P(X = 500,000… mm), la probabilité qu'un brochet mesure <b>exactement</b> 500 mm ?",
+  o:["0 : pour une variable continue, une valeur précise a une probabilité nulle ; on calcule P(a < X < b), l'aire sous la courbe entre a et b",
+     "La valeur de la densité f(500)",
+     "1/500",
+     "On la lit directement dans la table de la loi normale"],
+  a:0, h:"X peut prendre une infinité de valeurs.",
+  s:"Éléments de cours 1, Variables aléatoires continues" },
+{ t:"norm", p:"Les brochets du lac Raymond suivent N(467 mm ; σ = 47,9 mm). Quelle est la valeur centrée réduite z d'un brochet de 538,9 mm ?",
+  o:["z = 71,9","z = 1,50","z = 11,25","z = −1,50"], a:1, h:"z = (x − µ) / σ.",
+  s:"Éléments de cours 1, Robert va à la pêche" },
+{ t:"norm", p:"Suite : quelle est la probabilité de pêcher dans ce lac un brochet <b>plus long</b> que 538,9 mm (z = 1,50) ?",
+  o:["0,9332","0,0668","0,4332","0,5"], a:1, h:"La table donne P(Z < z). Que faut-il faire pour P(Z > z) ?",
+  s:"Éléments de cours 1, Robert va à la pêche ; table de N(0,1)" },
+{ t:"norm", p:"La table de la loi normale centrée réduite ne donne que des valeurs de z positives. Que vaut <span class='m'>P(Z < −1,25)</span> ?",
+  o:["0,8944","−0,8944","0,1056","0,3944"], a:2, h:"La courbe est symétrique : f(z) = f(−z).",
+  s:"Éléments de cours 1, Fonction de répartition de N(0,1)" },
+{ t:"norm", p:"Brochets du lac Raymond, N(467 mm ; σ = 47,9 mm) : entre quelles longueurs se situent 95 % des brochets ?",
+  o:["[419,1 ; 514,9] mm","[373,1 ; 560,9] mm","[388,2 ; 545,8] mm","[443,5 ; 490,5] mm"], a:1,
+  h:"95 % des z sont dans [−1,96 ; +1,96]. Puis x = z × σ + µ.",
+  s:"Éléments de cours 1, Robert retourne à la pêche" },
+{ t:"norm", p:"Pour une loi normale centrée réduite, entre quelles valeurs de z se trouvent 90 % des valeurs (5 % dans chaque queue) ?",
+  o:["[−1,96 ; +1,96]","[−1,28 ; +1,28]","[−1,645 ; +1,645]","[−2,575 ; +2,575]"], a:2,
+  h:"Cherche 0,95 dans le corps de la table, puis remonte dans les marges.",
+  s:"Éléments de cours 1, table de N(0,1)" },
+{ t:"norm", p:"Brochets du lac Raymond, N(467 mm ; σ = 47,9 mm) : quelle est la probabilité qu'un brochet mesure entre 419,1 et 514,9 mm ?",
+  o:["0,8413","0,3413","0,6826","0,9544"], a:2, h:"Calcule les deux valeurs de z. Que remarques-tu ?",
+  s:"Éléments de cours 1, table de N(0,1)" },
+// ---------- LOI DE STUDENT ----------
+{ t:"stud", p:"Pour construire l'IC de la moyenne, σ² est inconnue et on l'estime par σ̂². Quelle loi utilise-t-on ?",
+  o:["Toujours la loi normale centrée réduite",
+     "La loi de Student à n − 1 ddl pour un petit échantillon (n < 30) ; pour un grand échantillon (n > 30), la loi normale centrée réduite (dernière ligne de la table de Student)",
+     "La loi du χ², car on estime une variance",
+     "La loi de Student uniquement pour les grands échantillons"],
+  a:1, h:"Le cours distingue deux cas selon n.",
+  s:"Éléments de cours 2, Intervalle de confiance de la moyenne : cas général" },
+{ t:"stud", p:"Laquelle de ces affirmations sur la loi de Student est vraie ?",
+  o:["Elle a une seule courbe, quelle que soit la taille de l'échantillon",
+     "Elle est asymétrique, comme la loi du χ²",
+     "Elle est symétrique et centrée sur 0, sa forme dépend du nombre de ddl ν = n − 1, et elle se confond avec N(0,1) quand ν devient grand",
+     "Ses queues sont moins épaisses que celles de N(0,1)"],
+  a:2, h:"« Il y a autant de fonctions de densité que de degrés de liberté. »",
+  s:"Éléments de cours 1, Loi de Student" },
+{ t:"stud", p:"IC à 95 % de la moyenne sur un échantillon de <span class='m'>n = 12</span> : quelle valeur de t lit-on dans la table de Student ?",
+  o:["2,179","2,201","1,96","1,796"], a:1, h:"ν = n − 1 ; colonne p = 0,05.",
+  s:"Éléments de cours 2 ; table de Student" },
+{ t:"stud", p:"Pour un IC à 95 %, la table donne t = 2,571 pour ν = 5, t = 2,042 pour ν = 30 et 1,96 pour ν = ∞. Qu'en conclure ?",
+  o:["Plus l'échantillon est petit, plus t est grand : l'IC est plus large pour tenir compte de l'incertitude sur σ",
+     "Plus l'échantillon est grand, plus l'IC est large",
+     "Les valeurs de t ne dépendent pas de n",
+     "Pour ν = 5, il faut utiliser 1,96"],
+  a:0, h:"Avec peu d'individus, σ̂ est une estimation peu fiable de σ.",
+  s:"Éléments de cours 1 et 2, Loi de Student" },
+{ t:"stud", p:"Corégones : n = 16, µ̂ = 330 mm, σ̂ = 40 mm. Quel est l'IC à 95 % de la taille moyenne de la population ?",
+  o:["[310,4 ; 349,6] mm","[308,7 ; 351,3] mm","[244,7 ; 415,3] mm","[312,5 ; 347,5] mm"], a:1,
+  h:"Erreur type = 40/√16 ; n < 30, donc Student à ν = 15.",
+  s:"Éléments de cours 2, Intervalle de confiance de la moyenne" },
+{ t:"stud", p:"IC à 99 % de la moyenne avec un petit échantillon de <span class='m'>n = 8</span> : quelle valeur de t utiliser ?",
+  o:["2,365","3,355","3,499","2,575"], a:2, h:"ν = n − 1 ; pour 99 %, α = 0,01.",
+  s:"Éléments de cours 2 ; table de Student" }
+];
+
+const EXP = [
+// P1
+{ c:"Cours 2 : la population a des <b>paramètres inconnus</b> (µ, σ²) ; l'échantillon de n individus fournit des <b>estimations</b> de ces paramètres (µ̂, σ̂²). D'un échantillon à l'autre, l'estimation de la moyenne de la population fluctue.",
+  a:"µ, la taille moyenne de <b>tous</b> les corégones du lac, est le paramètre de la population : il est fixe mais inconnu (il faudrait vidanger le lac pour le connaître). 323,66 et 351,94 mm sont des estimations de µ, calculées sur deux échantillons différents.",
+  p:["C'est une estimation de µ calculée sur un échantillon, pas un paramètre de la population.", null, "Même chose : c'est l'estimation donnée par le deuxième échantillon.", "C'est un élément du protocole d'échantillonnage, pas un paramètre de la variable étudiée."] },
+// P2
+{ c:"Cours 1 : « Échantillonnage aléatoire simple : prélèvement au hasard et de façon indépendante d'un certain nombre d'individus (n) de la population statistique (N individus). Chaque élément de la population doit avoir la même probabilité d'être sélectionné. »",
+  a:"L'échantillonnage aléatoire simple garantit que l'échantillon est <b>représentatif</b> de la population : aucun type d'individu n'est favorisé. C'est la condition pour pouvoir généraliser à la population ce qu'on observe sur l'échantillon (inférence).",
+  p:["Prélever les individus faciles à capturer introduit un biais : l'échantillon n'est plus représentatif.", null, "C'est l'échantillonnage stratifié, un autre plan (utilisé pour les corégones du lac).", "C'est un inventaire exhaustif, pas un échantillonnage."] },
+// P3
+{ c:"Cours 1 : si n est pair, Me = (x<sub>n/2</sub> + x<sub>n/2+1</sub>)/2. La médiane est « insensible aux valeurs extrêmes » ; la moyenne est « très influencée par les valeurs extrêmes ».",
+  a:"1) Valeurs rangées, n = 6 (pair) : Me = (x<sub>3</sub> + x<sub>4</sub>)/2 = (6 + 8)/2 = <b>7</b>.<br>2) Moyenne = (2 + 4 + 6 + 8 + 10 + 30)/6 = 60/6 = <b>10</b>.<br>3) Sans la valeur 30, la moyenne serait 6 : la valeur extrême la tire vers le haut. La médiane, qui ne dépend que des valeurs centrales, est la moins influencée.",
+  p:[null, "6 est x<sub>3</sub> seul : avec n pair, on fait la moyenne de x<sub>3</sub> et x<sub>4</sub>. Et c'est la médiane, pas la moyenne, qui est robuste.", "Les valeurs sont justes, mais c'est la moyenne qui est sensible aux valeurs extrêmes.", "8 est x<sub>4</sub> seul, et la moyenne vaut 10, pas 7."] },
+// P4
+{ c:"Cours 1 : CV = s / x̄ (ou × 100). « Le coefficient exprime la variabilité dans un échantillon en tenant compte de la valeur moyenne […] CV n'a pas d'unité donc permet de comparer des choses différentes. »",
+  a:"CV<sub>A</sub> = 5/50 × 100 = <b>10 %</b> ; CV<sub>B</sub> = 0,4/2 × 100 = <b>20 %</b>. Relativement à sa moyenne, la masse de B est deux fois plus variable que celle de A, même si son écart type est bien plus petit en valeur absolue.",
+  p:["L'écart type dépend de l'ordre de grandeur des mesures : il ne permet pas de comparer des espèces de tailles très différentes.", null, "Les CV sont différents (10 % et 20 %).", "C'est justement le rôle du CV, sans unité, de permettre cette comparaison."] },
+// E1
+{ c:"Cours 1 et 2 : variance de l'échantillon S² = (1/n) Σ(x<sub>i</sub> − x̄)² ; estimateur de la variance de la population σ̂² = (1/(n − 1)) Σ(x<sub>i</sub> − µ̂)². « La valeur (n − 1) s'appelle le nombre de degrés de liberté. On soustrait 1 pour éliminer le biais. »",
+  a:"Pour estimer σ², on divise la somme des carrés des écarts par <b>n − 1</b> et non par n. La division par n décrit la dispersion de l'échantillon lui-même, mais sous-estime en moyenne la variance de la population, car µ̂ est calculée sur les mêmes données.",
+  p:["C'est la variance de l'échantillon S² : elle sous-estime σ² (estimateur biaisé).", null, "C'est la moyenne, pas une variance.", "C'est l'écart type de l'échantillon, pas un estimateur de la variance."] },
+// E2
+{ c:"Cours 1 : exemple du groupe A, variance de l'échantillon S² = 10/5 = 2 et écart type 1,414. Estimateur de la variance de la population : σ̂² = Σ(x<sub>i</sub> − µ̂)²/(n − 1).",
+  a:"1) Écarts à la moyenne : −2, −1, 0, 1, 2 ; carrés : 4, 1, 0, 1, 4 ; somme = 10.<br>2) Variance de l'échantillon : S² = 10/5 = <b>2</b>.<br>3) Estimation de la variance de la population : σ̂² = 10/4 = <b>2,5</b>.<br>σ̂² est toujours un peu plus grand que S² : c'est la correction du biais.",
+  p:[null, "Les deux dénominateurs ont été inversés.", "Ce sont les écarts types (√2 et √2,5), pas les variances.", "10 est la somme des carrés des écarts, avant division."] },
+// E3
+{ c:"Cours 1 : « Pour estimer une variance il faut au moins disposer de 2 observations. Avec une seule observation n − 1 = 0 donc la valeur devient indéterminée. Cela confirme notre intuition, on ne peut rien conclure sur la variabilité d'une variable quand on ne dispose que d'une observation. »",
+  a:"Avec n = 1, la formule σ̂² = Σ(x<sub>i</sub> − µ̂)²/(n − 1) donne 0/0 : elle est <b>indéterminée</b>. C'est logique : la variabilité se mesure par des écarts entre individus, et un individu seul ne présente aucun écart.",
+  p:["La moyenne existe (c'est la valeur elle-même) ; c'est la variance qui pose problème.", null, "Aucune propriété ne donne une variance de 1.", "Avec n = 1, la formule donne 0/0 et non 0 : la variabilité de la population reste inconnue."] },
+// E4
+{ c:"Cours 2 : « D'un échantillon à un autre, la moyenne estimée de la population fluctue et donc il y a une variabilité de cette estimation qui est due aux fluctuations d'échantillonnage. » C'est la <b>variance d'échantillonnage</b>.",
+  a:"Chaque échantillon contient des individus différents, tirés au hasard : la moyenne µ̂ change donc d'un échantillon à l'autre, même avec un protocole parfait et une population identique. µ̂ est une <b>variable aléatoire</b>, dont la distribution est la distribution d'échantillonnage de la moyenne. Avec un seul échantillon, on ne peut donc pas affirmer que µ = 323,66 mm : il faut un intervalle de confiance.",
+  p:["Le même protocole a été appliqué ; les écarts sont attendus même sans erreur.", "Rien n'indique un changement de la population ; le hasard du tirage suffit à expliquer les écarts.", null, "Chaque échantillon donne une estimation valable mais imparfaite de µ."] },
+// E5
+{ c:"Cours 2 : d'après le théorème central limite, µ̂ suit une loi normale de moyenne µ et de variance σ²/n. « La racine carrée de la variance de la distribution des moyennes est appelée erreur type » : σ/√n.",
+  a:"Erreur type = σ̂/√n = 40/√25 = 40/5 = <b>8 mm</b>. Les individus varient d'environ 40 mm autour de la moyenne, mais la moyenne d'un échantillon de 25 poissons ne varie que d'environ 8 mm d'un échantillon à l'autre.",
+  p:["40 mm est l'écart type des individus, pas celui de la moyenne.", "1,6 = 40/25 : on a divisé par n au lieu de √n.", null, "200 = 40 × 5 : on a multiplié par √n au lieu de diviser."] },
+// E6
+{ c:"Cours 2 : « L'étendue, reflet de la précision, est inversement proportionnelle à √n […] et proportionnelle à l'écart type. » Exemple : n = 120 → étendue 3,6 ; n = 480 → étendue 1,8.",
+  a:"n est multiplié par 4 (120 → 480), donc √n est multiplié par 2, et l'étendue est <b>divisée par 2</b> : 3,6/2 = 1,8. Pour doubler la précision, il faut quatre fois plus d'individus.",
+  p:["0,9 = 3,6/4 : on a divisé par le facteur sur n, au lieu de sa racine.", null, "L'étendue dépend de n : elle diminue quand n augmente.", "L'étendue diminue quand n augmente, elle ne double pas."] },
+// N1
+{ c:"Cours 1 : la loi normale a une « fonction de densité de probabilité définie de −∞ à +∞ », en « courbe en cloche (symétrique et unimodale) ». « Pour une distribution symétrique : mode = médiane = moyenne. »",
+  a:"La loi normale N(µ, σ²) est symétrique autour de µ et n'a qu'un pic : son mode, sa médiane et sa moyenne sont confondus en µ. Elle est entièrement décrite par deux paramètres, µ (position) et σ² (dispersion).",
+  p:["Elle est définie de −∞ à +∞.", null, "Il faut deux paramètres : la moyenne µ et la variance σ².", "Seule la loi normale <b>centrée réduite</b> N(0,1) a µ = 0 et σ = 1."] },
+// N2
+{ c:"Cours 1 : la loi normale « correspond à une variable aléatoire continue dépendant d'un grand nombre de causes indépendantes, dont les effets s'additionnent et dont aucune n'est prépondérante ».",
+  a:"La taille d'un poisson dépend de nombreux gènes, de la nourriture, de la température… Chaque facteur a un petit effet, et ces effets s'additionnent : la distribution obtenue est en cloche. C'est l'idée du théorème central limite.",
+  p:["L'arrondi des mesures ne crée pas une distribution en cloche.", null, "La forme de la distribution d'une variable ne dépend pas de la taille de l'échantillon (c'est la moyenne qui devient normale quand n est grand).", "La loi normale est une loi continue."] },
+// N3
+{ c:"Cours 1 : « La probabilité associée à une valeur particulière d'une variable aléatoire continue est 0 […] Pour calculer la probabilité P(a < X < b), il faut calculer l'aire sous la courbe entre a et b. »",
+  a:"Une variable continue peut prendre une infinité de valeurs : la probabilité d'une valeur exacte est <b>nulle</b> (ce qui ne veut pas dire impossible). On calcule donc toujours la probabilité d'un intervalle, P(a < X < b), qui est l'aire sous la courbe de densité entre a et b.",
+  p:[null, "f(500) est une densité, pas une probabilité : seule une aire sous la courbe est une probabilité.", "1/500 ne correspond à aucune règle du cours.", "La table donne des probabilités cumulées P(Z < z), c'est-à-dire des aires, jamais P(Z = z)."] },
+// N4
+{ c:"Cours 1 : centrage-réduction, Z = (X − µ)/σ. Z suit N(0,1) : µ = 0, σ = 1, sans unité.",
+  a:"z = (538,9 − 467)/47,9 = 71,9/47,9 = <b>1,50</b>. Ce brochet mesure 1,5 écart type de plus que la moyenne du lac. Le résultat n'a pas d'unité.",
+  p:["71,9 mm est l'écart à la moyenne : il manque la division par σ (la réduction).", null, "11,25 = 538,9/47,9 : on a oublié de soustraire la moyenne (le centrage).", "Le signe est faux : 538,9 est au-dessus de la moyenne, donc z est positif."] },
+// N5
+{ c:"Cours 1 (Robert va à la pêche) : P(X > 538,9 mm) = P(Z > 1,501) = 1 − P(Z < 1,501) = 1 − 0,9332 = 0,0668.",
+  a:"1) La table donne P(Z < 1,50) = 0,9332 (ligne 1,5, colonne 0,00).<br>2) L'aire totale sous la courbe vaut 1, donc P(Z > 1,50) = 1 − 0,9332 = <b>0,0668</b>.<br>Environ 6,7 % des brochets du lac sont plus longs que celui du beau-frère.",
+  p:["0,9332 est P(Z < 1,50), la probabilité de pêcher un brochet <b>plus court</b>.", null, "0,4332 = P(0 < Z < 1,50) : c'est l'aire entre la moyenne et z.", "0,5 est P(Z > 0), la probabilité d'être au-dessus de la moyenne."] },
+// N6
+{ c:"Cours 1 : la courbe de N(0,1) est symétrique, f(z) = f(−z). « La table ne contient que les valeurs de z positives » : on utilise P(Z < −z) = P(Z > z) = 1 − P(Z < z).",
+  a:"Par symétrie, l'aire à gauche de −1,25 est égale à l'aire à droite de +1,25. La table donne P(Z < 1,25) = 0,8944, donc P(Z < −1,25) = 1 − 0,8944 = <b>0,1056</b>. Faites un dessin : une valeur négative de z laisse moins de la moitié de l'aire à sa gauche.",
+  p:["0,8944 est P(Z < +1,25) : pour z négatif, la probabilité doit être inférieure à 0,5.", "Une probabilité n'est jamais négative.", null, "0,3944 = P(0 < Z < 1,25), l'aire entre la moyenne et z."] },
+// N7
+{ c:"Cours 1 (Robert retourne à la pêche) : « Pour une loi normale centrée réduite, 95 % des z appartiennent à l'intervalle [−1,96 ; +1,96]. » Retour aux x par l'opération inverse : x = z × σ + µ.",
+  a:"1) Pour N(0,1) : P(−1,96 < Z < 1,96) = 0,95.<br>2) x<sub>1</sub> = −1,96 × 47,9 + 467 = 373,1 mm ; x<sub>2</sub> = 1,96 × 47,9 + 467 = 560,9 mm.<br>95 % des brochets du lac mesurent entre <b>373,1 et 560,9 mm</b>.",
+  p:["C'est µ ± 1σ, qui contient environ 68 % des brochets.", null, "C'est µ ± 1,645σ, qui contient 90 % des brochets.", "On a utilisé 47,9/2 au lieu de 47,9 × 1,96 : cela ne correspond à aucune règle."] },
+// N8
+{ c:"Cours 1 : problème inverse : on connaît la probabilité, on cherche z. « On cherche la probabilité dans le corps de la table et on remonte dans les marges pour connaître le z correspondant. »",
+  a:"90 % au centre, donc 5 % dans chaque queue : on cherche z tel que P(Z < z) = 0,95. Dans le corps de la table, 0,9495 correspond à 1,64 et 0,9505 à 1,65 : z ≈ <b>1,645</b>. Par symétrie, z<sub>1</sub> = −1,645.",
+  p:["±1,96 délimite 95 % des valeurs.", "±1,28 délimite 80 % des valeurs (10 % dans chaque queue).", null, "±2,575 délimite 99 % des valeurs (utilisé dans le cours pour comparer les deux lacs)."] },
+// N9
+{ c:"Cours 1 : P(a < X < b) = P(z<sub>a</sub> < Z < z<sub>b</sub>) = P(Z < z<sub>b</sub>) − P(Z < z<sub>a</sub>), avec la symétrie P(Z < −z) = 1 − P(Z < z).",
+  a:"1) z<sub>a</sub> = (419,1 − 467)/47,9 = −1 ; z<sub>b</sub> = (514,9 − 467)/47,9 = +1. L'intervalle est µ ± 1σ.<br>2) P(−1 < Z < 1) = P(Z < 1) − P(Z < −1) = 0,8413 − (1 − 0,8413) = <b>0,6826</b>.<br>Environ 68 % des brochets sont à moins d'un écart type de la moyenne.",
+  p:["0,8413 est P(Z < 1) : il manque la soustraction de la queue gauche.", "0,3413 = P(0 < Z < 1) : c'est seulement la moitié droite de l'intervalle.", null, "0,9544 correspond à µ ± 2σ."] },
+// S1
+{ c:"Cours 2 : « Grand échantillon (n > 30) : on estime σ² par σ̂² et on utilise la loi normale centrée réduite (dernière ligne de la table de la loi de Student). Petit échantillon (n < 30) : on estime σ² par σ̂² et on utilise la loi de Student t. »",
+  a:"Quand σ² est inconnue, on la remplace par σ̂², ce qui ajoute une incertitude. Avec un petit échantillon, cette incertitude n'est pas négligeable : on utilise la <b>loi de Student à n − 1 ddl</b>. Avec un grand échantillon, σ̂² est une bonne estimation de σ², et les quantiles de Student se confondent avec ceux de N(0,1).",
+  p:["La loi normale ne convient que si σ est connue ou si n est grand.", null, "La loi du χ² sert à l'IC de la variance, pas à celui de la moyenne.", "C'est l'inverse : Student sert surtout pour les petits échantillons."] },
+// S2
+{ c:"Cours 1 : « La distribution de Student s'apparente à la distribution de la loi normale. Elle varie cependant avec le degré de liberté ν. Si ν est grand (ν ≥ 30) alors la distribution de Student est très proche de la distribution normale centrée réduite. Il y a autant de fonctions de densité qu'il y a de degrés de liberté (ν = n − 1). »",
+  a:"La loi de Student est <b>symétrique, centrée sur 0</b>, en cloche comme N(0,1), mais avec des queues plus épaisses quand ν est petit. Sa forme dépend de ν = n − 1, et quand ν tend vers l'infini, elle se confond avec N(0,1).",
+  p:["Il y a une courbe différente pour chaque nombre de degrés de liberté.", "C'est la loi du χ² (et celle de Fisher) qui est asymétrique ; la loi de Student est symétrique.", null, "Au contraire, ses queues sont plus épaisses, d'où des quantiles plus grands que 1,96."] },
+// S3
+{ c:"Cours 2 : IC = µ̂ ± t<sub>α/2</sub> × σ̂/√n, en lisant « la table de la loi de Student avec n − 1 degrés de liberté ».",
+  a:"1) n = 12 < 30 : loi de Student.<br>2) ν = n − 1 = 11.<br>3) IC à 95 % : colonne p = 0,05 de la table (2,5 % dans chaque queue).<br>4) Ligne 11, colonne 0,05 : t = <b>2,201</b>.",
+  p:["2,179 se lit à la ligne ν = 12 : on a oublié de retirer 1 à n.", null, "1,96 est le quantile de la loi normale, réservé aux grands échantillons.", "1,796 est dans la colonne p = 0,1 : c'est un IC à 90 %."] },
+// S4
+{ c:"Cours 1 et 2 : la loi de Student dépend de ν ; quand ν augmente, elle tend vers N(0,1). Avec n > 30, on peut utiliser la dernière ligne de la table (1,96).",
+  a:"Avec peu d'individus, σ̂ est une estimation peu fiable de σ. La loi de Student compense en donnant des quantiles plus grands (2,571 pour ν = 5) : l'IC est <b>plus large</b>. Plus n augmente, plus t se rapproche de 1,96. C'est pour cela que, au-delà de 30, utiliser la loi normale change peu le résultat (2,042 contre 1,96).",
+  p:[null, "C'est l'inverse : t diminue et σ̂/√n diminue quand n augmente, donc l'IC se resserre.", "Les trois valeurs données montrent justement que t dépend de ν, donc de n.", "Avec ν = 5, il faut 2,571 : utiliser 1,96 donnerait un IC trop étroit."] },
+// S5
+{ c:"Cours 2 : IC de la moyenne : P(µ̂ − t<sub>α/2</sub> σ̂/√n < µ < µ̂ + t<sub>α/2</sub> σ̂/√n) = 1 − α, avec t lu dans la table de Student à n − 1 ddl.",
+  a:"1) Erreur type : 40/√16 = 40/4 = 10 mm.<br>2) n = 16 < 30 : Student, ν = 15, colonne p = 0,05 : t = 2,131.<br>3) Demi-étendue : 2,131 × 10 = 21,3 mm.<br>4) IC = 330 ± 21,3 = <b>[308,7 ; 351,3] mm</b>.<br>On a 95 % de chances que cet intervalle contienne la vraie taille moyenne µ des corégones du lac.",
+  p:["On a pris 1,96 (loi normale) : pour n = 16, il faut la loi de Student.", null, "On a multiplié t par σ̂ = 40 au lieu de l'erreur type σ̂/√n = 10.", "On a pris t = 1,753 (colonne p = 0,1) : c'est un IC à 90 %."] },
+// S6
+{ c:"Cours 2 : IC à 1 − α ; on lit t dans la table de Student avec n − 1 ddl, dans la colonne p = α (α/2 dans chaque queue). En général, α = 0,05 ou 0,01.",
+  a:"1) n = 8 : Student, ν = 7.<br>2) IC à 99 % : α = 0,01, colonne p = 0,01.<br>3) Ligne 7, colonne 0,01 : t = <b>3,499</b>.<br>Comparé à 2,365 (95 %), l'IC est nettement plus large : plus de confiance, moins de précision.",
+  p:["2,365 est le quantile pour un IC à 95 % (colonne 0,05).", "3,355 se lit à la ligne ν = 8 : on a oublié de retirer 1 à n.", null, "2,575 est le quantile de la loi normale à 99 %, inadapté pour n = 8."] }
+];
+
+const stage = document.getElementById("stage");
+const dotsEl = document.getElementById("dots");
+let filter = "all", order = [], idx = 0;
+const ans = new Array(Q.length).fill(null); // index choisi
+const hintShown = new Array(Q.length).fill(false);
+
+function build() {
+  order = Q.map((q, i) => i).filter(i => filter === "all" || Q[i].t === filter);
+  idx = 0;
+  render();
+}
+function counts(list) {
+  let ok = 0, done = 0;
+  list.forEach(i => { if (ans[i] !== null) { done++; if (ans[i] === Q[i].a) ok++; } });
+  return { ok, done };
+}
+function renderDots() {
+  dotsEl.innerHTML = "";
+  order.forEach((qi, k) => {
+    const b = document.createElement("button");
+    b.className = "dot" + (k === idx ? " current" : "") + (ans[qi] === null ? "" : (ans[qi] === Q[qi].a ? " ok" : " ko"));
+    b.textContent = qi + 1;
+    b.setAttribute("aria-label", "Question " + (qi + 1));
+    b.onclick = () => { idx = k; render(); };
+    dotsEl.appendChild(b);
+  });
+  const end = document.createElement("button");
+  end.className = "dot" + (idx === order.length ? " current" : "");
+  end.textContent = "∑"; end.setAttribute("aria-label", "Bilan");
+  end.onclick = () => { idx = order.length; render(); };
+  dotsEl.appendChild(end);
+}
+function render() {
+  const c = counts(order);
+  document.getElementById("pos").textContent = Math.min(idx + 1, order.length);
+  document.getElementById("tot").textContent = order.length;
+  document.getElementById("score").textContent = c.ok;
+  document.getElementById("answered").textContent = c.done;
+  renderDots();
+  if (idx >= order.length) return renderResult();
+  const qi = order[idx], q = Q[qi], a = ans[qi];
+  const letters = "ABCD";
+  let html = `<section class="card" aria-live="polite">
+    <div class="qhead"><span class="qnum">Q${qi + 1}</span><span class="tag ${q.t}">${T[q.t]}</span></div>
+    <p class="prompt">${q.p}</p>
+    <div class="opts">`;
+  q.o.forEach((o, k) => {
+    let cls = "opt";
+    if (a !== null) { if (k === q.a) cls += " right"; else if (k === a) cls += " wrong"; }
+    html += `<button class="${cls}" data-k="${k}" ${a !== null ? "disabled" : ""}><span class="key">${letters[k]}</span><span>${o}</span></button>`;
+  });
+  html += `</div>`;
+  if (a === null) {
+    html += hintShown[qi] ? `<p class="hint">Indice : ${q.h}</p>` : `<div class="hint-row"><button class="link-btn" id="hintBtn">Afficher un indice</button></div>`;
+  } else {
+    const ok = a === q.a;
+    const x = EXP[qi];
+    const wrongs = x.p.map((t, k) => t ? `<li><span class="lk">${letters[k]}</span><span>${t}</span></li>` : "").join("");
+    html += `<div class="feedback ${ok ? "ok" : "ko"}"><b class="verdict">${ok ? "Bonne réponse." : "Pas tout à fait. La bonne réponse est " + letters[q.a] + "."}</b>
+      <div class="fb-sec"><h3>Ce que dit le cours</h3><p>${x.c}</p></div>
+      <div class="fb-sec"><h3>Justification</h3><p>${x.a}</p></div>
+      <div class="fb-sec"><h3>Pourquoi pas les autres réponses</h3><ul class="why">${wrongs}</ul></div>
+      <span class="src">Référence : ${q.s}</span></div>`;
+  }
+  html += `<div class="nav"><button class="btn" id="prev" ${idx === 0 ? "disabled" : ""}>Précédente</button>
+    <button class="btn primary" id="next">${idx === order.length - 1 ? "Voir le bilan" : "Suivante"}</button></div></section>`;
+  stage.innerHTML = html;
+  stage.querySelectorAll(".opt").forEach(b => b.onclick = () => { ans[qi] = +b.dataset.k; render(); });
+  const hb = document.getElementById("hintBtn"); if (hb) hb.onclick = () => { hintShown[qi] = true; render(); };
+  document.getElementById("prev").onclick = () => { idx--; render(); };
+  document.getElementById("next").onclick = () => { idx++; render(); };
+}
+function renderResult() {
+  const c = counts(order);
+  const pct = order.length ? Math.round(100 * c.ok / order.length) : 0;
+  const themes = ["param", "est", "norm", "stud"].filter(t => filter === "all" || filter === t);
+  let bars = themes.map(t => {
+    const l = order.filter(i => Q[i].t === t), cc = counts(l);
+    return `<div class="bar-row"><span>${T[t]}</span><div class="bar"><span style="width:${100 * cc.ok / l.length}%;background:var(--t-${t})"></span></div><span class="n">${cc.ok} / ${l.length}</span></div>`;
+  }).join("");
+  const missed = order.filter(i => ans[i] !== Q[i].a);
+  let msg = c.done < order.length ? `Il reste ${order.length - c.done} question(s) sans réponse.` :
+    pct >= 85 ? "Très solide, tu maîtrises ces notions." : pct >= 60 ? "Bonne base. Revois les questions ratées ci-dessous." : "Reprends les éléments de cours 1 et 2, puis recommence.";
+  stage.innerHTML = `<section class="card result">
+    <h2>Bilan</h2>
+    <div class="score-big">${c.ok} / ${order.length}</div>
+    <p style="margin:0">${msg}</p>
+    <div class="bars">${bars}</div>
+    ${missed.length ? `<div class="review"><strong>À revoir :</strong>${missed.map(i => `<button class="link-btn" data-q="${i}">Q${i + 1} · ${T[Q[i].t]}${ans[i] === null ? " (sans réponse)" : ""}</button>`).join("")}</div>` : ""}
+    <div class="nav"><button class="btn" id="back">Retour aux questions</button><button class="btn primary" id="restart">Recommencer</button></div>
+  </section>`;
+  stage.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { idx = order.indexOf(+b.dataset.q); render(); });
+  document.getElementById("back").onclick = () => { idx = 0; render(); };
+  document.getElementById("restart").onclick = () => { order.forEach(i => { ans[i] = null; hintShown[i] = false; }); idx = 0; render(); };
+}
+document.querySelectorAll(".chip-btn").forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".chip-btn").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  build();
+});
+build();
+</script>
+</body>
+</html>
