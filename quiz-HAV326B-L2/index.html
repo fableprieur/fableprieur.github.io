@@ -134,12 +134,12 @@ sub, sup { font-size: .72em; }
 const T = { param: "Échantillon et population", est: "Estimateurs", norm: "Loi normale", stud: "Loi de Student" };
 const Q = [
 // ---------- ÉCHANTILLON ET POPULATION ----------
-{ t:"param", p:"Étude des corégones du lac de Remoray : un premier échantillon donne une taille moyenne de 323,66 mm, un deuxième 351,94 mm. Laquelle de ces quantités est un <b>paramètre de la population</b>, et non une valeur prise par l'<b>estimateur</b> µ̂ sur un échantillon ?",
-  o:["323,66 mm, la moyenne du premier échantillon",
-     "La taille moyenne µ de tous les corégones du lac",
-     "351,94 mm, la moyenne du deuxième échantillon",
-     "Le nombre de filets posés (15)"],
-  a:1, h:"Un paramètre de la population décrit l'ensemble des individus, et il est en général inconnu.",
+{ t:"param", p:"Étude des corégones du lac de Remoray : un premier échantillon donne µ̂<sub>1</sub> = 323,66 mm et un deuxième µ̂<sub>2</sub> = 351,94 mm. Que représentent ces deux valeurs ?",
+  o:["Deux paramètres de la population : le lac contient donc deux populations de corégones",
+     "Deux estimations de la taille moyenne µ de la population, fournies par l'estimateur µ̂ ; µ, le paramètre de la population, reste inconnue",
+     "L'une des deux est la vraie moyenne µ de la population, l'autre est une erreur",
+     "La vraie moyenne µ de la population vaut exactement (323,66 + 351,94)/2 = 337,80 mm"],
+  a:1, h:"Distingue le paramètre de la population, fixe et inconnu, des valeurs calculées à partir d'un échantillon.",
   s:"Éléments de cours 2, Estimateurs des paramètres de la population" },
 { t:"param", p:"Qu'est-ce qu'un échantillonnage aléatoire simple ?",
   o:["On prélève les individus les plus faciles à capturer",
@@ -272,9 +272,9 @@ const Q = [
 
 const EXP = [
 // P1
-{ c:"Cours 2 : la population a des <b>paramètres inconnus</b> (µ, σ²) ; à partir d'un échantillon de n individus, on les approche avec des <b>estimateurs</b> (µ̂, σ̂²). D'un échantillon à l'autre, l'estimation de la moyenne de la population fluctue.",
-  a:"µ, la taille moyenne de <b>tous</b> les corégones du lac, est le paramètre de la population : il est fixe mais inconnu (il faudrait vidanger le lac pour le connaître). Pour l'approcher, on utilise l'<b>estimateur</b> µ̂ = Σx<sub>i</sub>/n, calculé sur un échantillon. 323,66 et 351,94 mm sont les valeurs prises par cet estimateur sur deux échantillons différents : ce sont deux estimations de µ. Elles diffèrent car l'estimateur µ̂ est une variable aléatoire qui fluctue d'un échantillon à l'autre.",
-  p:["C'est la valeur de l'estimateur µ̂ sur le premier échantillon, une estimation de µ, pas un paramètre de la population.", null, "Même chose : c'est la valeur de l'estimateur µ̂ sur le deuxième échantillon.", "C'est un élément du protocole d'échantillonnage, pas un paramètre de la variable étudiée."] },
+{ c:"Cours 2 : la population a des <b>paramètres inconnus</b> (µ, σ²). À partir d'un échantillon de n individus, on les estime avec les <b>estimateurs</b> µ̂ = Σx<sub>i</sub>/n et σ̂². « Premier échantillon, on trouve une estimation de la moyenne de la population de µ̂<sub>1</sub> = 323,66 mm. »",
+  a:"Chaque échantillon fournit une <b>estimation de la moyenne µ de la population</b> : µ̂<sub>1</sub> = 323,66 mm et µ̂<sub>2</sub> = 351,94 mm sont les valeurs prises par l'estimateur µ̂ sur deux échantillons. µ, elle, est le paramètre de la population : une valeur fixe mais inconnue, qu'on ne connaîtrait qu'en mesurant tous les corégones du lac. Les deux estimations diffèrent à cause de la fluctuation d'échantillonnage, d'où la nécessité d'un intervalle de confiance pour situer µ.",
+  p:["Les deux échantillons viennent de la même population ; leurs moyennes sont deux estimations du même paramètre µ.", null, "Aucune des deux n'est « la vraie » : ce sont deux estimations, chacune entachée de fluctuation d'échantillonnage.", "Faire la moyenne des deux donne une nouvelle estimation, sans doute un peu meilleure, mais pas la valeur exacte de µ, qui reste inconnue."] },
 // P2
 { c:"Cours 1 : « Échantillonnage aléatoire simple : prélèvement au hasard et de façon indépendante d'un certain nombre d'individus (n) de la population statistique (N individus). Chaque élément de la population doit avoir la même probabilité d'être sélectionné. »",
   a:"L'échantillonnage aléatoire simple garantit que l'échantillon est <b>représentatif</b> de la population : aucun type d'individu n'est favorisé. C'est la condition pour pouvoir généraliser à la population ce qu'on observe sur l'échantillon (inférence).",
