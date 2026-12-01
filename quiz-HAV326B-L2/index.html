@@ -134,7 +134,7 @@ sub, sup { font-size: .72em; }
 const T = { param: "Échantillon et population", est: "Estimateurs", norm: "Loi normale", stud: "Loi de Student" };
 const Q = [
 // ---------- ÉCHANTILLON ET POPULATION ----------
-{ t:"param", p:"Étude des corégones du lac de Remoray : un premier échantillon donne une taille moyenne de 323,66 mm, un deuxième 351,94 mm. Laquelle de ces quantités est un <b>paramètre de la population</b> ?",
+{ t:"param", p:"Étude des corégones du lac de Remoray : un premier échantillon donne une taille moyenne de 323,66 mm, un deuxième 351,94 mm. Laquelle de ces quantités est un <b>paramètre de la population</b>, et non une valeur prise par l'<b>estimateur</b> µ̂ sur un échantillon ?",
   o:["323,66 mm, la moyenne du premier échantillon",
      "La taille moyenne µ de tous les corégones du lac",
      "351,94 mm, la moyenne du deuxième échantillon",
@@ -272,9 +272,9 @@ const Q = [
 
 const EXP = [
 // P1
-{ c:"Cours 2 : la population a des <b>paramètres inconnus</b> (µ, σ²) ; l'échantillon de n individus fournit des <b>estimations</b> de ces paramètres (µ̂, σ̂²). D'un échantillon à l'autre, l'estimation de la moyenne de la population fluctue.",
-  a:"µ, la taille moyenne de <b>tous</b> les corégones du lac, est le paramètre de la population : il est fixe mais inconnu (il faudrait vidanger le lac pour le connaître). 323,66 et 351,94 mm sont des estimations de µ, calculées sur deux échantillons différents.",
-  p:["C'est une estimation de µ calculée sur un échantillon, pas un paramètre de la population.", null, "Même chose : c'est l'estimation donnée par le deuxième échantillon.", "C'est un élément du protocole d'échantillonnage, pas un paramètre de la variable étudiée."] },
+{ c:"Cours 2 : la population a des <b>paramètres inconnus</b> (µ, σ²) ; à partir d'un échantillon de n individus, on les approche avec des <b>estimateurs</b> (µ̂, σ̂²). D'un échantillon à l'autre, l'estimation de la moyenne de la population fluctue.",
+  a:"µ, la taille moyenne de <b>tous</b> les corégones du lac, est le paramètre de la population : il est fixe mais inconnu (il faudrait vidanger le lac pour le connaître). Pour l'approcher, on utilise l'<b>estimateur</b> µ̂ = Σx<sub>i</sub>/n, calculé sur un échantillon. 323,66 et 351,94 mm sont les valeurs prises par cet estimateur sur deux échantillons différents : ce sont deux estimations de µ. Elles diffèrent car l'estimateur µ̂ est une variable aléatoire qui fluctue d'un échantillon à l'autre.",
+  p:["C'est la valeur de l'estimateur µ̂ sur le premier échantillon, une estimation de µ, pas un paramètre de la population.", null, "Même chose : c'est la valeur de l'estimateur µ̂ sur le deuxième échantillon.", "C'est un élément du protocole d'échantillonnage, pas un paramètre de la variable étudiée."] },
 // P2
 { c:"Cours 1 : « Échantillonnage aléatoire simple : prélèvement au hasard et de façon indépendante d'un certain nombre d'individus (n) de la population statistique (N individus). Chaque élément de la population doit avoir la même probabilité d'être sélectionné. »",
   a:"L'échantillonnage aléatoire simple garantit que l'échantillon est <b>représentatif</b> de la population : aucun type d'individu n'est favorisé. C'est la condition pour pouvoir généraliser à la population ce qu'on observe sur l'échantillon (inférence).",
