@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz HAV326B : tests d'hypothèse (Prosit 2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Plan : fiche de TD calme, une colonne ; chaque thème du cours a sa couleur de pastille */
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #18222d;
+  --muted: #5b6876;
+  --line: #d9e0e7;
+  --accent: #1f5f8b;
+  --accent-soft: #e3eef6;
+  --good: #1e7a4c;
+  --good-soft: #e2f3ea;
+  --bad: #b2362b;
+  --bad-soft: #fbe7e4;
+  --t-param: #2f7a5f;
+  --t-est: #6a4bb3;
+  --t-norm: #1f5f8b;
+  --t-stud: #a45a12;
+  --font-display: "Source Serif 4", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --surface: #1a2129; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3641;
+    --accent: #6fb0e0; --accent-soft: #1c3142; --good: #5cc98f; --good-soft: #17322a;
+    --bad: #f08a7e; --bad-soft: #3a1f1d; --t-param: #6cc9a3; --t-est: #b39cf0; --t-norm: #6fb0e0; --t-stud: #e7a560;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3641;
+  --accent: #6fb0e0; --accent-soft: #1c3142; --good: #5cc98f; --good-soft: #17322a;
+  --bad: #f08a7e; --bad-soft: #3a1f1d; --t-param: #6cc9a3; --t-est: #b39cf0; --t-norm: #6fb0e0; --t-stud: #e7a560;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; display: flex; flex-direction: column; gap: 18px; }
+header h1 { font: 700 1.75rem/1.2 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn { font: 500 .88rem var(--font-body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.chip-btn:focus-visible, .opt:focus-visible, .btn:focus-visible, .dot:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.status { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.status strong { color: var(--ink); }
+.dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.dot { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 500 .75rem var(--font-mono); cursor: pointer; padding: 0; }
+.dot.current { border-color: var(--accent); color: var(--accent); border-width: 2px; }
+.dot.ok { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.dot.ko { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.qhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.qnum { font: 500 .85rem var(--font-mono); color: var(--muted); }
+.tag { font: 600 .74rem var(--font-body); letter-spacing: .03em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
+.tag.param { color: var(--t-param); } .tag.est { color: var(--t-est); } .tag.norm { color: var(--t-norm); } .tag.stud { color: var(--t-stud); }
+.prompt { font-size: 1.07rem; margin: 0; }
+.data { font: .92rem/1.6 var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; }
+.opt:hover:not([disabled]) { border-color: var(--accent); background: var(--accent-soft); }
+.opt .key { font: 600 .85rem var(--font-mono); color: var(--muted); min-width: 1.2em; padding-top: 2px; }
+.opt[disabled] { cursor: default; }
+.opt.right { border-color: var(--good); background: var(--good-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.hint-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.hint { font-size: .93rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; margin: 0; }
+.feedback { border-radius: 10px; padding: 14px 16px; font-size: .96rem; }
+.feedback.ok { background: var(--good-soft); border: 1px solid var(--good); }
+.feedback.ko { background: var(--bad-soft); border: 1px solid var(--bad); }
+.feedback b { display: block; margin-bottom: 4px; }
+.feedback .verdict { display: block; margin-bottom: 10px; font-size: 1rem; }
+.fb-sec { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.fb-sec h3 { font: 600 .78rem var(--font-body); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
+.fb-sec p { margin: 0; }
+.why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.why li { display: flex; gap: 10px; }
+.why .lk { font: 600 .85rem var(--font-mono); color: var(--bad); min-width: 1.2em; padding-top: 1px; }
+.feedback .src { display: block; margin-top: 8px; font-size: .82rem; color: var(--muted); }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+.btn { font: 600 .95rem var(--font-body); border-radius: 8px; padding: 10px 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn[disabled] { opacity: .45; cursor: default; }
+.link-btn { background: none; border: none; color: var(--accent); font: 500 .9rem var(--font-body); cursor: pointer; padding: 0; text-decoration: underline; }
+.result h2 { font: 700 1.4rem var(--font-display); margin: 0; }
+.score-big { font: 700 2.6rem var(--font-display); font-variant-numeric: tabular-nums; }
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 170px 1fr 54px; gap: 10px; align-items: center; font-size: .92rem; }
+.bar { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+.bar span { display: block; height: 100%; }
+.bar-row .n { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.review { display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.review button { text-align: left; }
+@media (max-width: 480px) { .bar-row { grid-template-columns: 1fr 54px; } .bar-row .bar { grid-column: 1 / -1; order: 3; } .card { padding: 16px; } }
+@media (prefers-reduced-motion: no-preference) { .bar span { transition: width .4s ease; } }
+sub, sup { font-size: .72em; }
+.m { font-family: var(--font-mono); font-size: .94em; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Quiz : tests d'hypothèse et test de conformité d'une moyenne</h1>
+    <p>20 questions sur le Prosit 2 et les éléments de cours 3 de l'UE HAV326B. Table de la loi de Student autorisée.</p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filtrer par thème">
+    <button class="chip-btn" data-f="all" aria-pressed="true">Tout (20)</button>
+    <button class="chip-btn" data-f="param" aria-pressed="false">Logique d'un test (5)</button>
+    <button class="chip-btn" data-f="norm" aria-pressed="false">Test de conformité (6)</button>
+    <button class="chip-btn" data-f="stud" aria-pressed="false">Erreurs et p-value (6)</button>
+    <button class="chip-btn" data-f="est" aria-pressed="false">Lien IC et test (3)</button>
+  </div>
+
+  <div class="status"><span>Question <strong id="pos">1</strong> / <span id="tot">20</span></span><span>Score : <strong id="score">0</strong> / <span id="answered">0</span> répondues</span></div>
+  <div class="dots" id="dots" aria-label="Accès direct aux questions"></div>
+
+  <main id="stage"></main>
+</div>
+
+<script>
+const T = { param: "Logique d'un test", norm: "Test de conformité", stud: "Erreurs et p-value", est: "Lien IC et test" };
+const Q = [
+// ---------- LOGIQUE D'UN TEST ----------
+{ t:"param", p:"Dans un test de conformité d'une moyenne, quelle est l'hypothèse nulle H<sub>0</sub> ?",
+  o:["µ̂ = m : la moyenne de l'échantillon est égale à la valeur de référence",
+     "µ ≠ m : la moyenne de la population est différente de la valeur de référence",
+     "µ = m : la moyenne de la population est égale à la valeur de référence",
+     "σ = m : l'écart type de la population est égal à la valeur de référence"],
+  a:2, h:"Les hypothèses portent-elles sur l'échantillon ou sur la population ?",
+  s:"Éléments de cours 3, Test de conformité ; fiche méthodo stats 4" },
+{ t:"param", p:"Que suppose-t-on quand on se place « sous H<sub>0</sub> » ?",
+  o:["Que l'écart entre µ̂ et m est uniquement dû aux fluctuations d'échantillonnage",
+     "Que l'écart entre µ̂ et m est dû à un effet réel",
+     "Que l'écart entre µ̂ et m est nul",
+     "Que l'échantillon n'est pas représentatif de la population"],
+  a:0, h:"Pense au Prosit 1 : µ̂ change d'un échantillon à l'autre.",
+  s:"Éléments de cours 3, Logique d'un test ; fiche méthodo stats 4" },
+{ t:"param", p:"On se demande si la température corporelle moyenne des crabes est <b>différente</b> de la température de l'air (<span class='m'>24,3 °C</span>). Quel test choisir ?",
+  o:["Un test unilatéral, H<sub>1</sub> : µ > 24,3",
+     "Un test unilatéral, H<sub>1</sub> : µ < 24,3",
+     "On choisit après avoir regardé si µ̂ est au-dessus ou en dessous de 24,3",
+     "Un test bilatéral, H<sub>1</sub> : µ ≠ 24,3"],
+  a:3, h:"Le mot « différente » ne donne pas de sens.",
+  s:"Éléments de cours 3, Exemple des crabes ; fiche méthodo stats 4" },
+{ t:"param", p:"Quand un test unilatéral est-il justifié ?",
+  o:["Quand on s'attend à un écart dans un sens précis",
+     "Quand un écart dans l'autre sens est impossible, ou mènerait à la même conclusion qu'une absence d'écart",
+     "Quand le test bilatéral n'est pas significatif",
+     "Quand l'échantillon est petit (n < 30)"],
+  a:1, h:"Que ferait-on si l'écart allait dans l'autre sens ?",
+  s:"Fiche méthodo stats 4, Unilatéral ou bilatéral" },
+{ t:"param", p:"À quel moment fixe-t-on le risque α ?",
+  o:["Après le calcul, en fonction de la p-value obtenue",
+     "Après le calcul, pour que le résultat soit significatif",
+     "Avant le calcul, quand on pose le test",
+     "On ne le fixe pas : il est donné par R"],
+  a:2, h:"Regarde l'ordre des 8 étapes d'un test.",
+  s:"Éléments de cours 3, Les étapes d'un test ; fiche méthodo stats 4" },
+// ---------- TEST DE CONFORMITÉ ----------
+{ t:"norm", p:"Quelle est la statistique du test de conformité d'une moyenne ?",
+  o:["t<sub>obs</sub> = (µ̂ − m) / σ̂",
+     "t<sub>obs</sub> = (µ̂ − m) × √n",
+     "t<sub>obs</sub> = (µ̂ − m) / (σ̂² / n)",
+     "t<sub>obs</sub> = (µ̂ − m) / (σ̂ / √n)"],
+  a:3, h:"t<sub>obs</sub> compte l'écart en erreurs types.",
+  s:"Éléments de cours 3, Statistique de test ; fiche méthodo stats 5" },
+{ t:"norm", p:"Pourquoi utilise-t-on la loi de Student plutôt que la loi normale ?",
+  o:["Parce que l'écart type σ de la population est inconnu et estimé par σ̂",
+     "Parce que l'échantillon est petit",
+     "Parce que la variable ne suit pas une loi normale",
+     "Parce que le test est bilatéral"],
+  a:0, h:"Que remplace-t-on par une estimation dans la formule ?",
+  s:"Éléments de cours 3, Loi de Student ; fiche méthodo stats 5" },
+{ t:"norm", p:"Pour un échantillon de <span class='m'>n = 25</span> crabes, combien de degrés de liberté a la loi de Student du test ?",
+  o:["25","23","24","26"], a:2, h:"ν = n − 1.",
+  s:"Éléments de cours 3 ; table de Student" },
+{ t:"norm", p:"Crabes : <span class='m'>n = 25 ; µ̂ = 25,03 °C ; σ̂ = 1,34 °C ; m = 24,3 °C</span>. Combien vaut t<sub>obs</sub> environ ?",
+  o:["0,54","2,72","13,6","0,27"], a:1, h:"Commence par l'erreur type σ̂ / √n.",
+  s:"Éléments de cours 3, Exemple des crabes" },
+{ t:"norm", p:"Test bilatéral au risque 5 %, 24 ddl : la table donne <span class='m'>t = 2,064</span>. Avec <span class='m'>t<sub>obs</sub> = 2,72</span>, quelle est la décision ?",
+  o:["On ne rejette pas H<sub>0</sub>, car 2,72 > 2,064",
+     "On accepte H<sub>0</sub>",
+     "On ne peut pas conclure sans la p-value",
+     "On rejette H<sub>0</sub>, car |t<sub>obs</sub>| > 2,064"],
+  a:3, h:"On rejette H<sub>0</sub> quand |t<sub>obs</sub>| dépasse la valeur de la table.",
+  s:"Éléments de cours 3, Règle de décision ; fiche méthodo stats 5" },
+{ t:"norm", p:"Quelle est la condition de validité du test de conformité de Student ?",
+  o:["La variance de la population est connue",
+     "La variable suit une loi normale dans la population (ou l'échantillon est assez grand)",
+     "L'échantillon contient exactement 30 individus",
+     "La moyenne de l'échantillon est égale à m"],
+  a:1, h:"Le test s'appuie sur la distribution de µ̂.",
+  s:"Éléments de cours 3, Conditions de validité ; fiche méthodo stats 5" },
+// ---------- ERREURS ET P-VALUE ----------
+{ t:"stud", p:"Qu'est-ce que l'erreur de type I ?",
+  o:["Rejeter H<sub>0</sub> alors que H<sub>0</sub> est vraie",
+     "Ne pas rejeter H<sub>0</sub> alors que H<sub>0</sub> est fausse",
+     "Se tromper dans le calcul de t<sub>obs</sub>",
+     "Choisir un test unilatéral au lieu d'un test bilatéral"],
+  a:0, h:"Son risque est α.",
+  s:"Éléments de cours 3, Erreurs de décision ; fiche méthodo stats 6" },
+{ t:"stud", p:"Qu'est-ce que l'erreur de type II ?",
+  o:["Rejeter H<sub>0</sub> alors que H<sub>0</sub> est vraie",
+     "Rejeter H<sub>0</sub> deux fois de suite",
+     "Ne pas rejeter H<sub>0</sub> alors que H<sub>0</sub> est fausse",
+     "Utiliser la loi normale au lieu de la loi de Student"],
+  a:2, h:"Son risque est β.",
+  s:"Fiche méthodo stats 6 ; fiche Erreurs de type I et II" },
+{ t:"stud", p:"Quelle est la bonne définition de la p-value ?",
+  o:["La probabilité que H<sub>0</sub> soit vraie",
+     "Si H<sub>0</sub> est vraie, la probabilité d'observer un écart entre µ̂ et m au moins aussi grand que celui observé",
+     "La probabilité que H<sub>1</sub> soit vraie",
+     "La probabilité de se tromper en rejetant H<sub>0</sub>, quelle que soit la situation"],
+  a:1, h:"La p-value se calcule en supposant quelque chose.",
+  s:"Éléments de cours 3, p-value ; fiche méthodo stats 6" },
+{ t:"stud", p:"Pour les crabes, R donne <span class='m'>p = 0,012</span>. Au risque α = 5 %, que conclut-on ?",
+  o:["Il y a 1,2 % de chances que H<sub>0</sub> soit vraie",
+     "On ne rejette pas H<sub>0</sub>, car p est petite",
+     "Il y a 98,8 % de chances que la température moyenne soit différente de 24,3 °C",
+     "On rejette H<sub>0</sub>, car p < 0,05"],
+  a:3, h:"On compare p à α.",
+  s:"Éléments de cours 3, Exemple des crabes ; fiche méthodo stats 6" },
+{ t:"stud", p:"Un test donne <span class='m'>p = 0,20</span>. Quelle conclusion est correcte ?",
+  o:["On ne met pas en évidence de différence entre µ et m",
+     "H<sub>0</sub> est vraie : la moyenne est égale à m",
+     "On accepte H<sub>0</sub>",
+     "Il y a 80 % de chances que H<sub>0</sub> soit vraie"],
+  a:0, h:"Ne pas rejeter H<sub>0</sub>, est-ce la même chose que prouver H<sub>0</sub> ?",
+  s:"Fiche méthodo stats 6 ; fiche Erreurs de type I et II" },
+{ t:"stud", p:"On passe d'un risque α = 5 % à α = 1 %, sans changer l'échantillon. Que se passe-t-il ?",
+  o:["Les deux risques d'erreur diminuent",
+     "Le risque d'erreur de type II diminue",
+     "Le risque d'erreur de type I diminue, mais celui d'erreur de type II augmente",
+     "Rien ne change, seule la valeur de t<sub>obs</sub> change"],
+  a:2, h:"Avec α plus petit, la valeur seuil de t augmente.",
+  s:"Fiche Erreurs de type I et II, cas F" },
+// ---------- LIEN IC ET TEST ----------
+{ t:"est", p:"Sur quelle valeur est centrée la zone de non-rejet du test de conformité ?",
+  o:["Sur µ̂, la moyenne de l'échantillon","Sur 0","Sur m, la valeur de référence","Sur σ̂"],
+  a:2, h:"La zone de non-rejet décrit ce qui se passe si H<sub>0</sub> est vraie.",
+  s:"Éléments de cours 3, p. 32–33 ; fiche méthodo stats 5" },
+{ t:"est", p:"Que vaut la marge, utilisée à la fois dans l'IC à 95 % et dans la zone de non-rejet ?",
+  o:["t × σ̂","σ̂ / √n","t × σ̂² / n","t × σ̂ / √n"],
+  a:3, h:"C'est l'écart que le hasard de l'échantillonnage peut produire.",
+  s:"Éléments de cours 3, p. 32 ; fiche méthodo stats 5" },
+{ t:"est", p:"Crabes : l'IC à 95 % de µ vaut <span class='m'>[24,47 ; 25,58] °C</span>. Que dit-il du test bilatéral au risque 5 % avec <span class='m'>m = 24,3 °C</span> ?",
+  o:["On rejette H<sub>0</sub>, car 24,3 est en dehors de l'IC à 95 %",
+     "On ne rejette pas H<sub>0</sub>, car 24,3 est proche de l'intervalle",
+     "On ne peut rien dire : l'IC et le test sont deux méthodes différentes",
+     "On rejette H<sub>0</sub>, car l'IC ne contient pas 0"],
+  a:0, h:"m est-il dans l'intervalle ?",
+  s:"Éléments de cours 3, p. 32–33 ; fiche Du TCL aux tests de Student" }
+];
+
+const EXP = [
+// L1
+{ c:"Cours 3 : les hypothèses portent sur les <b>paramètres de la population</b>. Pour un test de conformité, H<sub>0</sub> : µ = m et H<sub>1</sub> : µ ≠ m (ou µ > m, ou µ < m).",
+  a:"µ̂ est connue : c'est la moyenne calculée sur l'échantillon, on n'a pas besoin de faire d'hypothèse sur elle. Ce qu'on ignore, c'est µ, la moyenne de la population. H<sub>0</sub> affirme que la population a la moyenne de référence : <b>µ = m</b>.",
+  p:["µ̂ est connue ; elle n'est presque jamais exactement égale à m, à cause de la fluctuation d'échantillonnage.", "C'est H<sub>1</sub> (bilatérale), pas H<sub>0</sub>.", null, "Le test de conformité porte sur la moyenne, pas sur l'écart type."] },
+// L2
+{ c:"Cours 3 : sous H<sub>0</sub>, µ = m ; l'écart observé entre µ̂ et m ne vient alors que de la fluctuation d'échantillonnage.",
+  a:"Même si µ = m, un échantillon donne presque toujours µ̂ ≠ m, parce que µ̂ fluctue d'un échantillon à l'autre (Prosit 1). Le test regarde si l'écart observé reste <b>compatible avec ces fluctuations</b>. S'il est trop grand pour être dû au hasard, on rejette H<sub>0</sub>.",
+  p:[null, "C'est ce qu'on conclut si l'on rejette H<sub>0</sub>, pas ce qu'on suppose sous H<sub>0</sub>.", "H<sub>0</sub> dit µ = m, pas µ̂ = m : l'écart observé n'est presque jamais nul.", "La représentativité de l'échantillon est une condition du test, pas l'hypothèse testée."] },
+// L3
+{ c:"Fiche stats 4 : « les deux moyennes sont-elles différentes ? » donne un test bilatéral (H<sub>1</sub> : µ ≠ m). Le choix se fait <b>avant</b> de regarder les données.",
+  a:"La question porte sur une différence, dans un sens ou dans l'autre : le test est <b>bilatéral</b>, H<sub>1</sub> : µ ≠ 24,3. Le risque α est partagé entre les deux queues de la distribution.",
+  p:["Un test unilatéral ne répondrait qu'à la question « plus chaude ? ».", "Un test unilatéral ne répondrait qu'à la question « plus froide ? ».", "Choisir le sens après avoir vu les données revient à doubler le risque d'erreur réel : c'est interdit.", null] },
+// L4
+{ c:"Fiche stats 4 : un test unilatéral ne se justifie que si un écart dans l'autre sens est impossible ou mènerait à la même conclusion qu'une absence d'écart ; dans le doute, on choisit le bilatéral.",
+  a:"S'attendre à un sens ne suffit pas : si un écart dans l'autre sens serait intéressant ou surprenant, il faut pouvoir le détecter, donc faire un test bilatéral. Le choix dépend de la <b>question posée</b> et se fait toujours <b>avant</b> de voir les données.",
+  p:["S'attendre à un sens est nécessaire, mais pas suffisant.", null, "Passer à l'unilatéral pour obtenir un résultat significatif fausse le test.", "La taille de l'échantillon ne joue aucun rôle dans ce choix."] },
+// L5
+{ c:"Cours 3 : les étapes d'un test commencent par poser les hypothèses et <b>choisir le risque α</b>, avant de calculer la statistique de test.",
+  a:"α fait partie de la préparation du test, avec les hypothèses et le choix uni ou bilatéral. On le fixe <b>avant le calcul</b>, en général à 5 %. Le changer après avoir vu le résultat reviendrait à choisir sa conclusion.",
+  p:["La p-value se compare à α : α doit donc être fixé avant.", "C'est exactement ce qu'il ne faut pas faire.", null, "R calcule la p-value, mais c'est l'utilisateur qui choisit α."] },
+// C1
+{ c:"Cours 3 : t<sub>obs</sub> = (µ̂ − m) / (σ̂ / √n), qui suit sous H<sub>0</sub> une loi de Student à n − 1 ddl.",
+  a:"On divise l'écart µ̂ − m par l'<b>erreur type</b> σ̂ / √n : t<sub>obs</sub> mesure l'écart <b>en nombre d'erreurs types</b>. Plus |t<sub>obs</sub>| est grand, moins l'écart est compatible avec H<sub>0</sub>.",
+  p:["On a divisé par σ̂ (dispersion des individus) au lieu de l'erreur type (fluctuation de la moyenne).", "Il manque σ̂ : l'écart n'est pas rapporté à la variabilité.", "On a pris la variance au lieu de l'écart type et oublié la racine.", null] },
+// C2
+{ c:"Cours 3 : si σ était connu, on utiliserait la loi normale ; comme σ est estimé par σ̂, la statistique suit une loi de Student à n − 1 ddl.",
+  a:"La loi de Student existe <b>parce que σ est estimé par σ̂</b> : cette estimation ajoute de l'incertitude, d'où des queues plus épaisses. Quand n augmente, σ̂ devient précis et la loi de Student se rapproche de la loi normale (t tend vers 1,96).",
+  p:[null, "« n < 30 » est un raccourci pratique : même avec un grand échantillon, on utilise Student dès que σ est estimé (elle est alors très proche de la loi normale).", "Au contraire, le test de Student suppose la normalité de la variable.", "Le choix uni ou bilatéral ne change pas la loi, seulement la colonne lue dans la table."] },
+// C3
+{ c:"Cours 3 : ν = n − 1 degrés de liberté.",
+  a:"ν = 25 − 1 = <b>24</b>. On perd un degré de liberté parce que µ̂ a été estimée à partir des mêmes données pour calculer σ̂.",
+  p:["On a oublié de retirer 1.", "On a retiré 2 : c'est le cas de la comparaison de deux moyennes (n<sub>1</sub> + n<sub>2</sub> − 2), au Prosit 3.", null, "On a ajouté 1 au lieu de le retirer."] },
+// C4
+{ c:"Cours 3, crabes : erreur type = σ̂ / √n, puis t<sub>obs</sub> = (µ̂ − m) / erreur type.",
+  a:"1) Erreur type : 1,34 / √25 = 1,34 / 5 = 0,268 °C.<br>2) Écart : 25,03 − 24,3 = 0,73 °C.<br>3) t<sub>obs</sub> = 0,73 / 0,268 ≈ <b>2,72</b> : la moyenne observée est à environ 2,7 erreurs types de la référence.",
+  p:["On a divisé l'écart par σ̂ = 1,34 au lieu de l'erreur type.", null, "On a multiplié l'écart par √n et par 5 sans diviser par σ̂ : (0,73 / 1,34) × 25 ≈ 13,6.", "C'est l'erreur type (0,268), pas t<sub>obs</sub>."] },
+// C5
+{ c:"Cours 3 : on rejette H<sub>0</sub> si |t<sub>obs</sub>| ≥ t lu dans la table (n − 1 ddl, risque α).",
+  a:"|t<sub>obs</sub>| = 2,72 dépasse la valeur seuil 2,064 : l'écart est trop grand pour être dû au hasard. Au risque 5 %, la température moyenne des crabes est <b>significativement différente</b> de 24,3 °C.",
+  p:["La comparaison est juste, mais la conclusion est inversée : t<sub>obs</sub> au-delà du seuil, on rejette.", "On n'« accepte » jamais H<sub>0</sub> ; et ici, on la rejette.", "La comparaison de t<sub>obs</sub> à la table suffit : la p-value donne la même décision.", null] },
+// C6
+{ c:"Cours 3 : le test de Student suppose que la variable suit une <b>loi normale</b> dans la population.",
+  a:"La normalité garantit que µ̂, et donc t<sub>obs</sub>, suivent bien la loi attendue. Avec un grand échantillon, le théorème central limite rend µ̂ approximativement normale même si la variable ne l'est pas. La normalité se vérifie au TP3 (test de Shapiro-Wilk, droite de Henry).",
+  p:["Si la variance était connue, on n'aurait pas besoin de la loi de Student.", null, "Aucun effectif exact n'est exigé.", "C'est presque jamais le cas, et ce n'est pas une condition : c'est ce que le test évalue."] },
+// E1
+{ c:"Cours 3 : rejeter H<sub>0</sub> alors qu'elle est vraie est l'<b>erreur de type I</b> ; son risque est α.",
+  a:"L'erreur de type I consiste à <b>conclure à une différence qui n'existe pas</b>. On contrôle son risque en choisissant α (en général 5 %) : si H<sub>0</sub> est vraie, on la rejette à tort dans 5 % des échantillons.",
+  p:[null, "C'est l'erreur de type II.", "Une erreur de calcul n'est pas une erreur de décision au sens statistique.", "C'est une erreur de méthode, pas l'erreur de type I."] },
+// E2
+{ c:"Fiche stats 6 : ne pas rejeter H<sub>0</sub> alors qu'elle est fausse est l'<b>erreur de type II</b> ; son risque est β.",
+  a:"L'erreur de type II consiste à <b>passer à côté d'une différence qui existe</b>. On ne connaît pas β, car il dépend de la vraie valeur de µ, inconnue. La fiche « Erreurs de type I et II » montre comment il varie avec l'effet réel et avec n.",
+  p:["C'est l'erreur de type I.", "Cela ne correspond à aucune erreur de décision.", null, "C'est une erreur de méthode, pas l'erreur de type II."] },
+// E3
+{ c:"Cours 3 : la p-value est la probabilité, <b>si H<sub>0</sub> est vraie</b>, d'obtenir un écart entre µ̂ et m au moins aussi grand que celui observé.",
+  a:"La p-value se calcule <b>en supposant H<sub>0</sub> vraie</b> : elle dit à quel point l'écart observé serait rare si seul le hasard jouait. Elle ne donne pas la probabilité que H<sub>0</sub> ou H<sub>1</sub> soit vraie.",
+  p:["Confusion classique : la p-value suppose H<sub>0</sub> vraie, elle ne mesure pas sa probabilité.", null, "La p-value ne donne la probabilité d'aucune hypothèse.", "Le risque de se tromper en rejetant H<sub>0</sub> (quand elle est vraie), c'est α, fixé à l'avance."] },
+// E4
+{ c:"Cours 3 : on rejette H<sub>0</sub> quand p < α.",
+  a:"0,012 < 0,05 : on <b>rejette H<sub>0</sub></b>. Si H<sub>0</sub> était vraie, un écart au moins aussi grand que 0,73 °C ne se produirait que dans 1,2 % des échantillons. C'est la même décision qu'avec t<sub>obs</sub> = 2,72 > 2,064.",
+  p:["La p-value n'est pas la probabilité que H<sub>0</sub> soit vraie.", "C'est l'inverse : une petite p-value conduit à rejeter H<sub>0</sub>.", "1 − p n'est pas la probabilité que H<sub>1</sub> soit vraie.", null] },
+// E5
+{ c:"Fiche stats 6 : ne pas rejeter H<sub>0</sub> ne prouve pas H<sub>0</sub>. On écrit « on ne met pas en évidence de différence », jamais « on accepte H<sub>0</sub> ».",
+  a:"p = 0,20 > 0,05 : on ne rejette pas H<sub>0</sub>. Mais une différence peut exister sans que le test la détecte (erreur de type II), par exemple si l'échantillon est trop petit. La seule conclusion correcte est donc : <b>on ne met pas en évidence de différence</b>.",
+  p:[null, "Ne pas rejeter H<sub>0</sub> ne prouve pas qu'elle est vraie : β est inconnu.", "On n'accepte jamais H<sub>0</sub> : on ne la rejette pas.", "La p-value n'est pas une probabilité sur H<sub>0</sub>."] },
+// E6
+{ c:"Fiche Erreurs de type I et II : réduire α recule la valeur seuil ; on rejette H<sub>0</sub> moins souvent, donc β augmente. Les deux erreurs sont antagonistes.",
+  a:"Avec α = 1 %, il faut un |t<sub>obs</sub>| plus grand pour rejeter H<sub>0</sub>. On se trompe moins souvent à tort (type I), mais on passe plus souvent à côté d'un effet réel (type II). Pour réduire <b>les deux à la fois</b>, il faut augmenter n.",
+  p:["Pour un même échantillon, réduire α augmente β.", "C'est l'inverse : β augmente.", null, "t<sub>obs</sub> ne dépend pas de α ; c'est la valeur seuil qui change."] },
+// I1
+{ c:"Cours 3, p. 32–33 : la zone de non-rejet est m ± marge ; l'IC à 95 % est µ̂ ± marge. Même largeur, centres différents.",
+  a:"La zone de non-rejet décrit où tombent 95 % des moyennes µ̂ <b>si H<sub>0</sub> est vraie</b>, c'est-à-dire si µ = m : elle est donc centrée sur <b>m</b>. L'intervalle de confiance, lui, est centré sur µ̂ et estime µ.",
+  p:["C'est l'intervalle de confiance qui est centré sur µ̂.", "0 est la valeur de référence d'une comparaison de deux moyennes (Prosit 3), pas d'un test de conformité.", null, "σ̂ sert à calculer la largeur, pas le centre."] },
+// I2
+{ c:"Cours 3, p. 32 : marge = t × σ̂ / √n, l'écart que le hasard de l'échantillonnage peut produire.",
+  a:"La marge vaut <b>t × σ̂ / √n</b>, soit t fois l'erreur type. Pour les crabes : 2,064 × 1,34 / 5 ≈ 0,55 °C. On ne rejette pas H<sub>0</sub> si l'écart µ̂ − m reste entre −marge et +marge.",
+  p:["Il manque la division par √n : σ̂ mesure la dispersion des individus, pas celle des moyennes.", "C'est l'erreur type : il manque le t de Student.", "On a pris la variance au lieu de l'écart type et oublié la racine.", null] },
+// I3
+{ c:"Fiche Du TCL aux tests de Student : pour un test bilatéral au risque 5 %, on rejette H<sub>0</sub> si m est en dehors de l'IC à 95 %.",
+  a:"24,3 n'est pas dans [24,47 ; 25,58] : on <b>rejette H<sub>0</sub></b>. C'est la même décision qu'avec t<sub>obs</sub> (2,72 > 2,064) et qu'avec l'écart (0,73 > marge 0,55) : trois façons de dire la même chose.",
+  p:[null, "Être proche ne suffit pas : m est dans l'IC ou il n'y est pas.", "L'IC et le test reposent sur la même marge et donnent toujours la même décision.", "On compare l'IC à m = 24,3, pas à 0."] }
+];
+
+const stage = document.getElementById("stage");
+const dotsEl = document.getElementById("dots");
+let filter = "all", order = [], idx = 0;
+const ans = new Array(Q.length).fill(null); // index choisi
+const hintShown = new Array(Q.length).fill(false);
+
+function build() {
+  order = Q.map((q, i) => i).filter(i => filter === "all" || Q[i].t === filter);
+  idx = 0;
+  render();
+}
+function counts(list) {
+  let ok = 0, done = 0;
+  list.forEach(i => { if (ans[i] !== null) { done++; if (ans[i] === Q[i].a) ok++; } });
+  return { ok, done };
+}
+function renderDots() {
+  dotsEl.innerHTML = "";
+  order.forEach((qi, k) => {
+    const b = document.createElement("button");
+    b.className = "dot" + (k === idx ? " current" : "") + (ans[qi] === null ? "" : (ans[qi] === Q[qi].a ? " ok" : " ko"));
+    b.textContent = qi + 1;
+    b.setAttribute("aria-label", "Question " + (qi + 1));
+    b.onclick = () => { idx = k; render(); };
+    dotsEl.appendChild(b);
+  });
+  const end = document.createElement("button");
+  end.className = "dot" + (idx === order.length ? " current" : "");
+  end.textContent = "∑"; end.setAttribute("aria-label", "Bilan");
+  end.onclick = () => { idx = order.length; render(); };
+  dotsEl.appendChild(end);
+}
+function render() {
+  const c = counts(order);
+  document.getElementById("pos").textContent = Math.min(idx + 1, order.length);
+  document.getElementById("tot").textContent = order.length;
+  document.getElementById("score").textContent = c.ok;
+  document.getElementById("answered").textContent = c.done;
+  renderDots();
+  if (idx >= order.length) return renderResult();
+  const qi = order[idx], q = Q[qi], a = ans[qi];
+  const letters = "ABCD";
+  let html = `<section class="card" aria-live="polite">
+    <div class="qhead"><span class="qnum">Q${qi + 1}</span><span class="tag ${q.t}">${T[q.t]}</span></div>
+    <p class="prompt">${q.p}</p>
+    <div class="opts">`;
+  q.o.forEach((o, k) => {
+    let cls = "opt";
+    if (a !== null) { if (k === q.a) cls += " right"; else if (k === a) cls += " wrong"; }
+    html += `<button class="${cls}" data-k="${k}" ${a !== null ? "disabled" : ""}><span class="key">${letters[k]}</span><span>${o}</span></button>`;
+  });
+  html += `</div>`;
+  if (a === null) {
+    html += hintShown[qi] ? `<p class="hint">Indice : ${q.h}</p>` : `<div class="hint-row"><button class="link-btn" id="hintBtn">Afficher un indice</button></div>`;
+  } else {
+    const ok = a === q.a;
+    const x = EXP[qi];
+    const wrongs = x.p.map((t, k) => t ? `<li><span class="lk">${letters[k]}</span><span>${t}</span></li>` : "").join("");
+    html += `<div class="feedback ${ok ? "ok" : "ko"}"><b class="verdict">${ok ? "Bonne réponse." : "Pas tout à fait. La bonne réponse est " + letters[q.a] + "."}</b>
+      <div class="fb-sec"><h3>Ce que dit le cours</h3><p>${x.c}</p></div>
+      <div class="fb-sec"><h3>Justification</h3><p>${x.a}</p></div>
+      <div class="fb-sec"><h3>Pourquoi pas les autres réponses</h3><ul class="why">${wrongs}</ul></div>
+      <span class="src">Référence : ${q.s}</span></div>`;
+  }
+  html += `<div class="nav"><button class="btn" id="prev" ${idx === 0 ? "disabled" : ""}>Précédente</button>
+    <button class="btn primary" id="next">${idx === order.length - 1 ? "Voir le bilan" : "Suivante"}</button></div></section>`;
+  stage.innerHTML = html;
+  stage.querySelectorAll(".opt").forEach(b => b.onclick = () => { ans[qi] = +b.dataset.k; render(); });
+  const hb = document.getElementById("hintBtn"); if (hb) hb.onclick = () => { hintShown[qi] = true; render(); };
+  document.getElementById("prev").onclick = () => { idx--; render(); };
+  document.getElementById("next").onclick = () => { idx++; render(); };
+}
+function renderResult() {
+  const c = counts(order);
+  const pct = order.length ? Math.round(100 * c.ok / order.length) : 0;
+  const themes = ["param", "norm", "stud", "est"].filter(t => filter === "all" || filter === t);
+  let bars = themes.map(t => {
+    const l = order.filter(i => Q[i].t === t), cc = counts(l);
+    return `<div class="bar-row"><span>${T[t]}</span><div class="bar"><span style="width:${100 * cc.ok / l.length}%;background:var(--t-${t})"></span></div><span class="n">${cc.ok} / ${l.length}</span></div>`;
+  }).join("");
+  const missed = order.filter(i => ans[i] !== Q[i].a);
+  let msg = c.done < order.length ? `Il reste ${order.length - c.done} question(s) sans réponse.` :
+    pct >= 85 ? "Très solide, tu maîtrises ces notions." : pct >= 60 ? "Bonne base. Revois les questions ratées ci-dessous." : "Reprends les éléments de cours 3 et les fiches méthodo 4 à 6, puis recommence.";
+  stage.innerHTML = `<section class="card result">
+    <h2>Bilan</h2>
+    <div class="score-big">${c.ok} / ${order.length}</div>
+    <p style="margin:0">${msg}</p>
+    <div class="bars">${bars}</div>
+    ${missed.length ? `<div class="review"><strong>À revoir :</strong>${missed.map(i => `<button class="link-btn" data-q="${i}">Q${i + 1} · ${T[Q[i].t]}${ans[i] === null ? " (sans réponse)" : ""}</button>`).join("")}</div>` : ""}
+    <div class="nav"><button class="btn" id="back">Retour aux questions</button><button class="btn primary" id="restart">Recommencer</button></div>
+  </section>`;
+  stage.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { idx = order.indexOf(+b.dataset.q); render(); });
+  document.getElementById("back").onclick = () => { idx = 0; render(); };
+  document.getElementById("restart").onclick = () => { order.forEach(i => { ans[i] = null; hintShown[i] = false; }); idx = 0; render(); };
+}
+document.querySelectorAll(".chip-btn").forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".chip-btn").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  build();
+});
+build();
+</script>
+</body>
+</html>
